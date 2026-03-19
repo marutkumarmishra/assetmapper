@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AssetMapper — Plant & Machinery Classifier</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple:        #3d1152;
+    --purple-mid:    #5a1a7a;
+    --purple-light:  #7b2fa3;
+    --purple-pale:   #f3edf8;
+    --purple-border: #c9a8e0;
+    --lime:          #c8f135;
+    --lime-dark:     #a8d020;
+    --lime-pale:     #f4fcd8;
+    --white:         #ffffff;
+    --offwhite:      #f8f9fa;
+    --gray1:         #f0f2f5;
+    --gray2:         #dde1e9;
+    --gray3:         #9aa3b5;
+    --gray4:         #5c6678;
+    --text-dark:     #1a1a2e;
+    --text-body:     #2d2d44;
+    --text-muted:    #6b7280;
+    --success:       #16a34a;
+    --warning:       #d97706;
+    --danger:        #dc2626;
+    --radius:        10px;
+    --radius-lg:     16px;
+    --shadow-sm:     0 1px 4px rgba(61,17,82,0.08);
+    --shadow-md:     0 4px 16px rgba(61,17,82,0.12);
+  }
+
+  html, body { height: 100%; }
+  body { font-family: 'Inter', sans-serif; background: var(--offwhite); color: var(--text-body); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: var(--purple); display: flex; align-items: center;
+    justify-content: space-between; padding: 0 40px; height: 66px;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 16px rgba(61,17,82,0.35);
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 36px; height: 36px; background: var(--lime); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; color: var(--purple);
+    font-family: 'Poppins', sans-serif; letter-spacing: -0.5px;
+  }
+  .logo-text { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 19px; color: var(--white); }
+  .logo-text span { color: var(--lime); }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .header-badge {
+    font-size: 11px; font-weight: 500; background: rgba(200,241,53,0.15);
+    border: 1px solid rgba(200,241,53,0.35); color: var(--lime);
+    padding: 4px 13px; border-radius: 20px;
+  }
+  .header-powered { font-size: 10px; color: rgba(255,255,255,0.35); }
+
+  /* HERO */
+  .hero-strip {
+    background: var(--purple); padding: 40px 40px 36px;
+    position: relative; overflow: hidden;
+  }
+  .hero-strip::before {
+    content: ''; position: absolute; right: 60px; top: -80px;
+    width: 320px; height: 320px; border-radius: 50%;
+    border: 60px solid rgba(200,241,53,0.08);
+  }
+  .hero-strip::after {
+    content: ''; position: absolute; right: -40px; bottom: -100px;
+    width: 240px; height: 240px; border-radius: 50%;
+    border: 40px solid rgba(200,241,53,0.06);
+  }
+  .hero-inner { position: relative; z-index: 1; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(200,241,53,0.15); border: 1px solid rgba(200,241,53,0.3);
+    border-radius: 20px; padding: 4px 14px; font-size: 11px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--lime); margin-bottom: 16px;
+  }
+  .hero-title {
+    font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 28px;
+    color: var(--white); letter-spacing: -0.5px; line-height: 1.2; margin-bottom: 10px;
+  }
+  .hero-title span { color: var(--lime); }
+  .hero-sub { font-size: 14px; color: rgba(255,255,255,0.6); max-width: 580px; line-height: 1.7; }
+
+  /* CONFIG BANNER */
+  .config-banner {
+    background: #fffbeb; border-bottom: 2px solid #fde68a;
+    padding: 12px 40px; display: flex; align-items: center; gap: 12px;
+    font-size: 13px; color: var(--warning);
+  }
+  .config-banner.ok { background: #f0fdf4; border-color: #bbf7d0; color: var(--success); }
+  .config-banner strong { font-weight: 600; }
+  .config-input {
+    flex: 1; max-width: 420px; background: var(--white);
+    border: 1.5px solid #fde68a; border-radius: 8px;
+    color: var(--text-dark); font-family: 'Inter', sans-serif;
+    font-size: 13px; padding: 8px 14px; outline: none; transition: all 0.2s;
+  }
+  .config-input:focus { border-color: var(--warning); box-shadow: 0 0 0 3px rgba(217,119,6,0.12); }
+  .config-input::placeholder { color: var(--gray3); }
+
+  /* TABS */
+  .tabs-bar {
+    background: var(--white); border-bottom: 2px solid var(--gray2);
+    padding: 0 40px; display: flex; box-shadow: 0 1px 6px rgba(61,17,82,0.06);
+  }
+  .tab-btn {
+    font-family: 'Poppins', sans-serif; font-weight: 600; font-size: 13px;
+    background: none; border: none; color: var(--text-muted);
+    padding: 17px 26px; cursor: pointer; border-bottom: 3px solid transparent;
+    margin-bottom: -2px; transition: all 0.2s; display: flex; align-items: center; gap: 9px;
+  }
+  .tab-btn:hover { color: var(--purple); }
+  .tab-btn.active { color: var(--purple); border-bottom-color: var(--lime); }
+  .tab-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--gray1); color: var(--text-muted);
+    font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .tab-btn.active .tab-num { background: var(--purple); color: var(--lime); }
+
+  /* MAIN */
+  main { padding: 32px 40px 60px; max-width: 1180px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .section-eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--purple-light); margin-bottom: 6px; }
+  .section-title { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 21px; color: var(--purple); margin-bottom: 8px; }
+  .section-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; line-height: 1.65; max-width: 580px; }
+
+  /* UPLOAD */
+  .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .upload-card {
+    background: var(--white); border: 2px dashed var(--gray2);
+    border-radius: var(--radius-lg); padding: 28px 24px;
+    cursor: pointer; transition: all 0.25s; position: relative; box-shadow: var(--shadow-sm);
+  }
+  .upload-card:hover { border-color: var(--purple-light); box-shadow: 0 0 0 4px rgba(122,47,163,0.08); }
+  .upload-card.loaded { border-style: solid; border-color: var(--success); background: #f0fdf4; }
+  .upload-card input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-card-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+  .upload-icon-wrap {
+    width: 46px; height: 46px; background: var(--purple-pale);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .upload-card.loaded .upload-icon-wrap { background: #dcfce7; }
+  .upload-card-title { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 14px; color: var(--purple); margin-bottom: 4px; }
+  .upload-card-desc { font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+  .upload-status { font-size: 11px; color: var(--text-muted); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray1); }
+  .upload-status.ok { color: var(--success); font-weight: 600; }
+
+  .preview-box {
+    background: var(--white); border: 1px solid var(--gray2);
+    border-radius: var(--radius); padding: 18px 20px;
+    margin-bottom: 20px; box-shadow: var(--shadow-sm);
+  }
+  .preview-box-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 12px; }
+  .preview-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .preview-tags:last-child { margin-bottom: 0; }
+  .tag { font-size: 11px; background: var(--offwhite); border: 1px solid var(--gray2); color: var(--text-body); padding: 3px 11px; border-radius: 20px; font-weight: 500; }
+  .tag.l1 { background: var(--purple-pale); border-color: var(--purple-border); color: var(--purple); }
+  .tag.l2 { background: var(--lime-pale); border-color: #b0d820; color: #4a6000; }
+  .tag.more { color: var(--text-muted); background: var(--gray1); }
+  .level-pill { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding: 3px 9px; border-radius: 5px; display: inline-block; margin-bottom: 9px; }
+  .level-pill.l1 { background: var(--purple-pale); color: var(--purple); border: 1px solid var(--purple-border); }
+  .level-pill.l2 { background: var(--lime-pale); color: #4a6000; border: 1px solid #b0d820; }
+
+  .notice { border-radius: var(--radius); padding: 14px 18px; font-size: 13px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 10px; line-height: 1.55; }
+  .notice.success { background: #f0fdf4; border: 1px solid #bbf7d0; color: var(--success); }
+  .notice.warning { background: #fffbeb; border: 1px solid #fde68a; color: var(--warning); }
+  .notice.info { background: var(--purple-pale); border: 1px solid var(--purple-border); color: var(--purple); }
+
+  .btn {
+    font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 13px;
+    border: none; padding: 12px 26px; border-radius: var(--radius); cursor: pointer;
+    transition: all 0.2s; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn-primary { background: var(--lime); color: var(--purple); box-shadow: 0 2px 10px rgba(200,241,53,0.4); }
+  .btn-primary:hover { background: var(--lime-dark); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .btn-purple { background: var(--purple); color: var(--white); box-shadow: 0 2px 10px rgba(61,17,82,0.25); }
+  .btn-purple:hover { background: var(--purple-mid); transform: translateY(-1px); }
+  .btn-outline { background: var(--white); color: var(--purple); border: 1.5px solid var(--purple-border); box-shadow: var(--shadow-sm); }
+  .btn-outline:hover { border-color: var(--purple); background: var(--purple-pale); }
+  .btn-sm { font-size: 11px; padding: 7px 15px; }
+  .action-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  /* OUTPUT CARDS */
+  .output-card { background: var(--white); border: 1px solid var(--gray2); border-radius: var(--radius-lg); margin-bottom: 28px; box-shadow: var(--shadow-md); overflow: hidden; }
+  .output-card-header { background: var(--purple); padding: 20px 26px; display: flex; align-items: center; gap: 14px; position: relative; overflow: hidden; }
+  .output-card-header::after { content: ''; position: absolute; right: -20px; top: -20px; width: 100px; height: 100px; border-radius: 50%; background: rgba(200,241,53,0.07); }
+  .output-card-num { width: 32px; height: 32px; border-radius: 50%; background: var(--lime); color: var(--purple); font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; z-index: 1; }
+  .output-card-title { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 15px; color: var(--white); position: relative; z-index: 1; }
+  .output-card-sub { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; position: relative; z-index: 1; }
+  .output-card-body { padding: 26px; }
+
+  .manual-input-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .input-field { flex: 1; background: var(--offwhite); border: 1.5px solid var(--gray2); border-radius: var(--radius); color: var(--text-dark); font-family: 'Inter', sans-serif; font-size: 14px; padding: 12px 16px; outline: none; transition: all 0.2s; }
+  .input-field:focus { border-color: var(--purple-light); background: var(--white); box-shadow: 0 0 0 3px rgba(122,47,163,0.12); }
+  .input-field::placeholder { color: var(--gray3); }
+
+  .result-grid { display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; border: 1px solid var(--gray2); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+  .result-cell { padding: 16px 18px; border-right: 1px solid var(--gray2); background: var(--offwhite); }
+  .result-cell:first-child { background: var(--purple-pale); }
+  .result-cell:last-child { border-right: none; }
+  .result-cell-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-muted); margin-bottom: 7px; }
+  .result-cell-value { font-size: 13px; font-weight: 600; color: var(--purple); line-height: 1.4; }
+  .result-cell-value.na { color: var(--gray3); font-weight: 400; font-style: italic; }
+  .reasoning-strip { padding: 13px 18px; background: var(--lime-pale); border-top: 1px solid #c8e830; font-size: 12px; color: #3a5000; line-height: 1.6; display: flex; align-items: flex-start; gap: 8px; }
+
+  .match-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 6px; }
+  .match-badge.l1 { background: var(--purple-pale); color: var(--purple); border: 1px solid var(--purple-border); }
+  .match-badge.l2 { background: var(--lime-pale); color: #4a6000; border: 1px solid #b0d820; }
+  .match-badge.na { background: var(--gray1); color: var(--gray3); border: 1px solid var(--gray2); }
+
+  .conf-wrap { display: flex; flex-direction: column; gap: 5px; }
+  .conf-score { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 20px; line-height: 1; }
+  .conf-bar { height: 5px; background: var(--gray2); border-radius: 3px; overflow: hidden; width: 100%; }
+  .conf-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .conf-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+
+  .table-wrap { border: 1px solid var(--gray2); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--purple); }
+  thead th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: rgba(255,255,255,0.6); padding: 13px 16px; text-align: left; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--gray1); transition: background 0.15s; }
+  tbody tr:hover { background: var(--purple-pale); }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 12px 16px; vertical-align: middle; color: var(--text-body); }
+  td.td-num { color: var(--gray3); font-size: 11px; font-weight: 600; }
+  td.na-cell { color: var(--gray3); font-style: italic; }
+
+  .bulk-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .bulk-info-text { font-size: 13px; color: var(--text-muted); flex: 1; }
+
+  .empty-state { text-align: center; padding: 52px 24px; color: var(--gray3); }
+  .empty-state-icon { font-size: 38px; margin-bottom: 14px; display: block; opacity: 0.45; }
+  .empty-state p { font-size: 13px; line-height: 1.6; }
+
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--gray2); border-top-color: var(--purple); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-msg { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--text-muted); padding: 12px 0; }
+
+  @media (max-width: 768px) {
+    header { padding: 0 20px; }
+    .hero-strip, .config-banner, main { padding-left: 20px; padding-right: 20px; }
+    .upload-grid { grid-template-columns: 1fr; }
+    .tabs-bar { padding: 0 20px; }
+    .result-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">AM</div>
+    <div class="logo-text">Asset<span>Mapper</span></div>
+  </div>
+  <div class="header-right">
+    <div class="header-badge">Plant &amp; Machinery · POC v1.0</div>
+    <div class="header-powered">Powered by Claude AI</div>
+  </div>
+</header>
+
+<div class="hero-strip">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Valuation Intelligence</div>
+    <div class="hero-title">Plant &amp; Machinery <span>Asset Classifier</span></div>
+    <div class="hero-sub">AI-powered fuzzy matching of asset descriptions to your master classification database — with confidence scoring and level-aware matching.</div>
+  </div>
+</div>
+
+<!-- CONFIG BANNER - shows connection status -->
+<div class="config-banner" id="config-banner">
+  ⚙️ <strong>Backend:</strong> Connecting to classification service...
+</div>
+
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('input')"><span class="tab-num">1</span> Input Files</button>
+  <button class="tab-btn" onclick="switchTab('output')"><span class="tab-num">2</span> Classification Output</button>
+</div>
+
+<main>
+  <!-- INPUT TAB -->
+  <div class="tab-panel active" id="tab-input">
+    <div class="section-eyebrow">Step 1 of 2</div>
+    <div class="section-title">Upload Source Files</div>
+    <div class="section-sub">Upload your master classification database and the asset descriptions file. Both must be .xlsx format.</div>
+
+    <div class="upload-grid">
+      <div class="upload-card" id="db-card">
+        <input type="file" accept=".xlsx,.xls" id="db-file" onchange="handleDBUpload(event)">
+        <div class="upload-card-head">
+          <div class="upload-icon-wrap">🗂️</div>
+          <div>
+            <div class="upload-card-title">Database.xlsx</div>
+            <div class="upload-card-desc">Master classification list with Asset Classification Level 1 &amp; Level 2 columns.</div>
+          </div>
+        </div>
+        <div class="upload-status" id="db-status">📎 No file selected — click to browse</div>
+      </div>
+      <div class="upload-card" id="req-card">
+        <input type="file" accept=".xlsx,.xls" id="req-file" onchange="handleReqUpload(event)">
+        <div class="upload-card-head">
+          <div class="upload-icon-wrap">📋</div>
+          <div>
+            <div class="upload-card-title">Requirement.xlsx</div>
+            <div class="upload-card-desc">Asset descriptions to classify — first column should contain the descriptions.</div>
+          </div>
+        </div>
+        <div class="upload-status" id="req-status">📎 No file selected — click to browse</div>
+      </div>
+    </div>
+
+    <div id="db-preview" style="display:none" class="preview-box">
+      <div class="preview-box-title">📊 Classification Database Loaded</div>
+      <div class="level-pill l1">Level 1 — Specific Classes</div>
+      <div id="db-level1-tags" class="preview-tags"></div>
+      <div class="level-pill l2">Level 2 — Broad Categories</div>
+      <div id="db-level2-tags" class="preview-tags"></div>
+    </div>
+
+    <div id="req-preview" style="display:none" class="preview-box">
+      <div class="preview-box-title">📋 Asset Descriptions Loaded</div>
+      <div id="req-tags" class="preview-tags"></div>
+    </div>
+
+    <div id="input-ready-notice" class="notice success" style="display:none">
+      ✅ Both files loaded. Switch to <strong>Classification Output</strong> tab to begin.
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-outline" onclick="loadSampleData()">📂 Load Sample Data</button>
+      <button class="btn btn-purple" onclick="switchTab('output')" id="go-output-btn" style="display:none">Go to Output →</button>
+    </div>
+  </div>
+
+  <!-- OUTPUT TAB -->
+  <div class="tab-panel" id="tab-output">
+    <div class="output-card">
+      <div class="output-card-header">
+        <div class="output-card-num">1</div>
+        <div>
+          <div class="output-card-title">Manual Asset Lookup</div>
+          <div class="output-card-sub">Type any asset description for instant AI-powered classification</div>
+        </div>
+      </div>
+      <div class="output-card-body">
+        <div id="no-db-notice" class="notice warning">
+          ⚠️ No database loaded. Go to <strong>Input Files</strong> tab or
+          <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="loadSampleData();updateOutputState()">Load Sample Data</button>
+        </div>
+        <div class="manual-input-row">
+          <input type="text" class="input-field" id="manual-input"
+            placeholder="e.g. DG Set 500 kVA, Air Comp, Turbine Mot, EOT Crane 5T..."
+            onkeydown="if(event.key==='Enter') classifyManual()">
+          <button class="btn btn-primary" id="manual-btn" onclick="classifyManual()">Classify →</button>
+        </div>
+        <div id="manual-loading" class="loading-msg" style="display:none">
+          <span class="spinner"></span> Analysing asset description...
+        </div>
+        <div id="manual-result-wrap" style="display:none">
+          <div class="result-grid">
+            <div class="result-cell">
+              <div class="result-cell-label">Asset Description</div>
+              <div class="result-cell-value" id="mr-desc">—</div>
+            </div>
+            <div class="result-cell">
+              <div class="result-cell-label">Asset Classification</div>
+              <div class="result-cell-value" id="mr-class">—</div>
+            </div>
+            <div class="result-cell">
+              <div class="result-cell-label">Match Level</div>
+              <div class="result-cell-value" id="mr-level">—</div>
+            </div>
+            <div class="result-cell">
+              <div class="result-cell-label">Confidence Score</div>
+              <div class="result-cell-value" id="mr-conf">—</div>
+            </div>
+          </div>
+          <div id="mr-reasoning" class="reasoning-strip" style="display:none">
+            <span style="font-size:15px;flex-shrink:0">💬</span>
+            <span id="mr-reasoning-text"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="output-card">
+      <div class="output-card-header">
+        <div class="output-card-num">2</div>
+        <div>
+          <div class="output-card-title">Bulk Classification — Requirement.xlsx</div>
+          <div class="output-card-sub">Run classification on all asset descriptions from the uploaded file</div>
+        </div>
+      </div>
+      <div class="output-card-body">
+        <div class="bulk-toolbar">
+          <div class="bulk-info-text" id="bulk-info">No requirement file loaded.</div>
+          <button class="btn btn-primary" id="bulk-run-btn" onclick="runBulkClassification()" style="display:none">▶ Run Classification</button>
+          <button class="btn btn-outline btn-sm" id="export-btn" onclick="exportResults()" style="display:none">⬇ Export XLSX</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Asset Description</th><th>Asset Classification</th>
+                <th>Match Level</th><th>Confidence Score</th>
+              </tr>
+            </thead>
+            <tbody id="bulk-tbody">
+              <tr><td colspan="5">
+                <div class="empty-state">
+                  <span class="empty-state-icon">📂</span>
+                  <p>Upload files and click <strong>Run Classification</strong> to see results.</p>
+                </div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ─── IMPORTANT: Replace this with your actual Vercel deployment URL ───────────
+  // After deploying the /api folder to Vercel, paste your URL here, e.g.:
+  // const PROXY_URL = 'https://your-project-name.vercel.app/api/classify';
+  const PROXY_URL = 'https://assetmapper-api.vercel.app/api/classify';
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  let dbData = null, reqData = null, bulkResults = [];
+
+  // Check backend connectivity on load
+  window.addEventListener('load', async () => {
+    const banner = document.getElementById('config-banner');
+    if (PROXY_URL.includes('YOUR_VERCEL_PROJECT')) {
+      banner.textContent = '⚠️ Vercel backend URL not configured yet. Update PROXY_URL in the HTML before deploying.';
+      return;
+    }
+    try {
+      const r = await fetch(PROXY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: 'ping' }) });
+      banner.className = 'config-banner ok';
+      banner.textContent = '✅ Classification service connected and ready.';
+    } catch {
+      banner.textContent = '❌ Cannot reach classification service. Check your Vercel deployment.';
+    }
+  });
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach((b,i) =>
+      b.classList.toggle('active',(i===0&&name==='input')||(i===1&&name==='output')));
+    document.getElementById('tab-input').classList.toggle('active',name==='input');
+    document.getElementById('tab-output').classList.toggle('active',name==='output');
+    if(name==='output') updateOutputState();
+  }
+
+  function parseXLSX(file,cb){
+    const r=new FileReader();
+    r.onload=e=>{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      cb(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}));
+    };
+    r.readAsBinaryString(file);
+  }
+
+  function handleDBUpload(e){
+    const file=e.target.files[0];if(!file)return;
+    parseXLSX(file,rows=>{
+      const hdr=rows[0].map(c=>String(c).toLowerCase());
+      let l1=hdr.findIndex(h=>h.includes('level 1')||h.includes('level1'));
+      let l2=hdr.findIndex(h=>h.includes('level 2')||h.includes('level2'));
+      if(l1<0)l1=0;if(l2<0)l2=1;
+      const level1=[...new Set(rows.slice(1).map(r=>String(r[l1]||'').trim()).filter(Boolean))];
+      const level2=[...new Set(rows.slice(1).map(r=>String(r[l2]||'').trim()).filter(Boolean))];
+      dbData={level1,level2};
+      document.getElementById('db-status').textContent=`✔ ${file.name} — ${level1.length} L1, ${level2.length} L2 classes`;
+      document.getElementById('db-status').className='upload-status ok';
+      document.getElementById('db-card').classList.add('loaded');
+      document.getElementById('db-level1-tags').innerHTML=level1.slice(0,8).map(c=>`<span class="tag l1">${c}</span>`).join('')+(level1.length>8?`<span class="tag more">+${level1.length-8} more</span>`:'');
+      document.getElementById('db-level2-tags').innerHTML=level2.map(c=>`<span class="tag l2">${c}</span>`).join('');
+      document.getElementById('db-preview').style.display='block';
+      checkBothLoaded();
+    });
+  }
+
+  function handleReqUpload(e){
+    const file=e.target.files[0];if(!file)return;
+    parseXLSX(file,rows=>{
+      const col=rows.map(r=>String(r[0]||'').trim()).filter(Boolean);
+      const cleaned=col[0]&&col[0].toLowerCase().replace(/\s/g,'').includes('description')?col.slice(1):col;
+      reqData=cleaned.filter(Boolean);
+      document.getElementById('req-status').textContent=`✔ ${file.name} — ${reqData.length} descriptions`;
+      document.getElementById('req-status').className='upload-status ok';
+      document.getElementById('req-card').classList.add('loaded');
+      document.getElementById('req-tags').innerHTML=reqData.slice(0,12).map(d=>`<span class="tag">${d}</span>`).join('')+(reqData.length>12?`<span class="tag more">+${reqData.length-12} more</span>`:'');
+      document.getElementById('req-preview').style.display='block';
+      checkBothLoaded();
+    });
+  }
+
+  function checkBothLoaded(){
+    if(dbData&&reqData){
+      document.getElementById('input-ready-notice').style.display='flex';
+      document.getElementById('go-output-btn').style.display='inline-flex';
+    }
+  }
+
+  function loadSampleData(){
+    dbData={
+      level1:["Diesel Generator","Air Compressor","Electric Motor","Hydraulic Press","Centrifugal Pump","Boiler","Steam Turbine","Gas Turbine","CNC Milling Machine","Lathe Machine","Welding Machine","Overhead Crane","Forklift","Conveyor Belt","Cooling Tower","Heat Exchanger","Transformer","Switchgear","Battery Bank","Solar Panel","Chiller","HVAC Unit","Vacuum Pump","Rotary Kiln","Ball Mill"],
+      level2:["Power Generation Equipment","Air & Gas Handling Equipment","Electrical Machinery","Metal Forming Equipment","Fluid Handling Equipment","Thermal Equipment","Rotating Machinery","Material Handling Equipment","Manufacturing Machinery","Utilities & Infrastructure","Renewable Energy Equipment"]
+    };
+    reqData=["DG Set 500 kVA","Air Comp 75kW","Elec Motor 45HP","Hyd Press 200T","Centrif Pump","Boiler 10TPH","Steam Turb","Gas Turbine Mot","CNC Mill","Lathe M/C 2m","Weld M/C MIG","EOT Crane 5T","FLT 3T","Conv Belt 60m","Cooling Twr","Heat Exch Shell","11kV Transf","HT Switchgear","BESS 500kWh","SPV Array"];
+    ['db','req'].forEach(k=>{
+      document.getElementById(`${k}-status`).textContent=k==='db'?`✔ Sample Database — ${dbData.level1.length} L1, ${dbData.level2.length} L2 classes`:`✔ Sample Requirements — ${reqData.length} descriptions`;
+      document.getElementById(`${k}-status`).className='upload-status ok';
+      document.getElementById(`${k}-card`).classList.add('loaded');
+    });
+    document.getElementById('db-level1-tags').innerHTML=dbData.level1.slice(0,8).map(c=>`<span class="tag l1">${c}</span>`).join('')+`<span class="tag more">+${dbData.level1.length-8} more</span>`;
+    document.getElementById('db-level2-tags').innerHTML=dbData.level2.map(c=>`<span class="tag l2">${c}</span>`).join('');
+    document.getElementById('db-preview').style.display='block';
+    document.getElementById('req-tags').innerHTML=reqData.slice(0,12).map(d=>`<span class="tag">${d}</span>`).join('')+`<span class="tag more">+${reqData.length-12} more</span>`;
+    document.getElementById('req-preview').style.display='block';
+    document.getElementById('input-ready-notice').style.display='flex';
+    document.getElementById('go-output-btn').style.display='inline-flex';
+  }
+
+  function updateOutputState(){
+    document.getElementById('no-db-notice').style.display=dbData?'none':'flex';
+    if(reqData){
+      document.getElementById('bulk-info').textContent=`${reqData.length} asset descriptions ready.`;
+      document.getElementById('bulk-run-btn').style.display='inline-flex';
+    } else {
+      document.getElementById('bulk-info').textContent='No requirement file loaded.';
+      document.getElementById('bulk-run-btn').style.display='none';
+    }
+  }
+
+  async function classifyAsset(desc,db){
+    const prompt=`You are an expert plant and machinery valuation analyst. Classify the asset description into the most appropriate asset class from the master list.
+
+MASTER CLASSIFICATION LIST:
+
+Level 1 (more specific — prefer this):
+${db.level1.map((c,i)=>`${i+1}. ${c}`).join('\n')}
+
+Level 2 (broader — fallback only):
+${db.level2.map((c,i)=>`${i+1}. ${c}`).join('\n')}
+
+ASSET DESCRIPTION: "${desc}"
+
+RULES:
+1. Always try Level 1 first. Use Level 2 only if no Level 1 match is reasonable.
+2. Descriptions may be abbreviated: DG=Diesel Generator, Comp=Compressor, M/C=Machine, Mot=Motor, EOT=Electric Overhead Travelling Crane, FLT=Forklift, SPV=Solar Panel, BESS=Battery Bank, Transf=Transformer, Turb=Turbine, Hyd=Hydraulic, Centrif=Centrifugal, Conv=Conveyor, Twr=Tower, Exch=Exchanger, Elec=Electric.
+3. If NO reasonable match exists at either level, return "NA". Never force a match. Return NA if confidence < 20.
+4. Confidence: 90-100 exact/near-exact, 70-89 clear abbreviation match, 50-69 reasonable partial, 20-49 weak, below 20 → NA.
+
+Respond ONLY with a JSON object, no markdown, no extra text:
+{"classification":"<exact string from list or NA>","level":"<Level 1 or Level 2 or NA>","confidence":<0-100>,"reasoning":"<one concise sentence>"}`;
+
+    const res=await fetch(PROXY_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt})
+    });
+    if(!res.ok)throw new Error(`Service error: ${res.status}`);
+    const data=await res.json();
+    const text=data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+    return JSON.parse(text);
+  }
+
+  async function classifyManual(){
+    const input=document.getElementById('manual-input').value.trim();
+    if(!input)return;
+    if(!dbData){alert('Please load the database first.');return;}
+    document.getElementById('manual-loading').style.display='flex';
+    document.getElementById('manual-result-wrap').style.display='none';
+    document.getElementById('manual-btn').disabled=true;
+    try{renderManualResult(input,await classifyAsset(input,dbData));}
+    catch(e){alert('Classification error: '+e.message);}
+    document.getElementById('manual-loading').style.display='none';
+    document.getElementById('manual-btn').disabled=false;
+  }
+
+  function ccol(c){return c>=70?'#16a34a':c>=40?'#d97706':'#dc2626';}
+  function clbl(c){return c>=70?'High':c>=40?'Medium':'Low';}
+
+  function renderManualResult(desc,r){
+    const isNA=!r.classification||r.classification==='NA';
+    const conf=isNA?0:(r.confidence||0);
+    const col=ccol(conf);
+    document.getElementById('mr-desc').textContent=desc;
+    const cls=document.getElementById('mr-class');
+    cls.textContent=isNA?'No Match Found':r.classification;
+    cls.className='result-cell-value'+(isNA?' na':'');
+    document.getElementById('mr-level').innerHTML=isNA?'<span class="match-badge na">N/A</span>':r.level==='Level 1'?'<span class="match-badge l1">Level 1</span>':'<span class="match-badge l2">Level 2</span>';
+    document.getElementById('mr-conf').innerHTML=isNA?'<span style="color:var(--gray3)">—</span>':`<div class="conf-wrap"><span class="conf-score" style="color:${col}">${conf}</span><div class="conf-bar"><div class="conf-fill" style="width:${conf}%;background:${col}"></div></div><span class="conf-label" style="color:${col}">${clbl(conf)}</span></div>`;
+    if(r.reasoning){document.getElementById('mr-reasoning-text').textContent=r.reasoning;document.getElementById('mr-reasoning').style.display='flex';}
+    document.getElementById('manual-result-wrap').style.display='block';
+  }
+
+  async function runBulkClassification(){
+    if(!dbData||!reqData)return;
+    bulkResults=[];
+    const btn=document.getElementById('bulk-run-btn');
+    btn.disabled=true;btn.textContent='⏳ Classifying...';
+    document.getElementById('export-btn').style.display='none';
+    document.getElementById('bulk-tbody').innerHTML=`<tr><td colspan="5"><div class="loading-msg" style="justify-content:center;padding:30px"><span class="spinner"></span> Processing ${reqData.length} descriptions...</div></td></tr>`;
+    for(let i=0;i<reqData.length;i++){
+      try{const r=await classifyAsset(reqData[i],dbData);bulkResults.push({desc:reqData[i],...r});}
+      catch(e){bulkResults.push({desc:reqData[i],classification:'Error',level:'NA',confidence:0,reasoning:e.message});}
+      renderBulkTable();
+      document.getElementById('bulk-info').textContent=`Processing ${i+1} / ${reqData.length}...`;
+    }
+    document.getElementById('bulk-info').textContent=`${bulkResults.length} assets classified successfully.`;
+    document.getElementById('export-btn').style.display='inline-flex';
+    btn.disabled=false;btn.textContent='↺ Re-run Classification';
+  }
+
+  function renderBulkTable(){
+    const tbody=document.getElementById('bulk-tbody');
+    if(!bulkResults.length){tbody.innerHTML=`<tr><td colspan="5"><div class="empty-state"><span class="empty-state-icon">📂</span><p>No results yet.</p></div></td></tr>`;return;}
+    tbody.innerHTML=bulkResults.map((r,i)=>{
+      const isNA=!r.classification||r.classification==='NA'||r.classification==='Error';
+      const conf=isNA?0:(r.confidence||0);
+      const col=ccol(conf);
+      const badge=isNA?'<span class="match-badge na">N/A</span>':r.level==='Level 1'?'<span class="match-badge l1">Level 1</span>':'<span class="match-badge l2">Level 2</span>';
+      const cc=isNA?'<span style="color:var(--gray3)">—</span>':`<div style="display:flex;align-items:center;gap:8px"><span style="font-family:Poppins,sans-serif;font-weight:800;font-size:14px;color:${col}">${conf}</span><div class="conf-bar" style="width:58px"><div class="conf-fill" style="width:${conf}%;background:${col}"></div></div><span style="font-size:10px;font-weight:700;color:${col};text-transform:uppercase">${clbl(conf)}</span></div>`;
+      return `<tr><td class="td-num">${i+1}</td><td>${esc(r.desc)}</td><td class="${isNA?'na-cell':''}" style="font-weight:${isNA?400:500}">${isNA?'No Match Found':esc(r.classification)}</td><td>${badge}</td><td>${cc}</td></tr>`;
+    }).join('');
+  }
+
+  function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  function exportResults(){
+    if(!bulkResults.length)return;
+    const data=[['Asset Description','Asset Classification','Match Level','Confidence Score','Reasoning'],...bulkResults.map(r=>[r.desc,r.classification||'NA',r.level||'NA',r.confidence||0,r.reasoning||''])];
+    const wb=XLSX.utils.book_new();
+    const ws=XLSX.utils.aoa_to_sheet(data);
+    ws['!cols']=[{wch:40},{wch:35},{wch:12},{wch:14},{wch:70}];
+    XLSX.utils.book_append_sheet(wb,ws,'Classification Results');
+    XLSX.writeFile(wb,'AssetMapper_Results.xlsx');
+  }
+</script>
+</body>
+</html>
